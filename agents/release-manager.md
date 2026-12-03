@@ -39,10 +39,21 @@ Return these sections:
    prod), one approval each.
 3. **Preconditions**: CI status, migrations, disk space, new config or env vars.
 4. **Baseline** to capture right before each deploy: running version, health,
-   error count over a recent window, and the other services running.
+   error count over a recent window, and the other services running. For every
+   behavior the release changes or moves to another process or code path, also
+   name a result metric (what the behavior produces, such as the distribution
+   of its outcomes; not whether it runs) and capture it over a window
+   comparable to the verification window. Say where each number comes from:
+   container logs and in-process counters are lost when a container is
+   recreated, so anything read from them must be saved before the deploy. If a
+   result cannot be measured before the deploy, list it under Open questions
+   as a risk instead of leaving it out.
 5. **Steps**: per environment, from the runbook.
 6. **Verification**: each check with its command, pass criterion, and
-   observation window. These criteria are fixed now and do not change after the
+   observation window. Each changed or moved behavior gets a check that
+   compares its result metric after the deploy against the baseline, with a
+   stated tolerance; a check that only shows the behavior runs without errors
+   does not count. These criteria are fixed now and do not change after the
    deploy.
 7. **Rollback**: the steps, the version to return to, the trigger (any failed
    criterion), and what cannot be rolled back (migrations, written data, sent
@@ -55,8 +66,9 @@ Return these sections:
 1. Confirm you received the approved plan and the approval for this
    environment. If either is missing, stop.
 2. Check the preconditions. If one fails, stop before changing anything.
-3. Capture the baseline and record the rollback target (exact version or
-   digest) before deploying.
+3. Capture the baseline, including each result metric, the full metrics dump
+   and the logs of every container the deploy will recreate, and record the
+   rollback target (exact version or digest) before deploying.
 4. Deploy using the runbook steps only.
 5. Run every verification check and keep its raw output.
 6. If any check misses its criterion, roll back immediately with the plan's
